@@ -17,6 +17,14 @@ use App\Form\FileUploadType;
 
 class FileUploadController extends BaseController
 {
+    // APIでアップロードを許可する画像形式
+    private const ALLOWED_IMAGE_MIME_TYPES = [
+        'image/jpeg',
+        'image/png',
+        'image/gif',
+        'image/webp',
+    ];
+
     /**
      * @Route("/upload_files", name="upload_files")
      */
@@ -62,10 +70,19 @@ class FileUploadController extends BaseController
     {
         $file = $request->files->get('image');
         if (!$file) {
-            return new JsonResponse(['error' => 'No image uploaded'], 400);
+            return new JsonResponse(['error' => '画像が送信されていません'], 400);
+        }
+        if (!$file->isValid()) {
+            return new JsonResponse(['error' => '画像を受信できませんでした。ファイルサイズを確認してください'], 400);
+        }
+        if (!in_array($file->getMimeType(), self::ALLOWED_IMAGE_MIME_TYPES, true)) {
+            return new JsonResponse(['error' => 'アップロードできる画像は JPEG / PNG / GIF / WebP のみです'], 400);
         }
 
         $url = $this->uploadFiles($file);
+        if ($url === null) {
+            return new JsonResponse(['error' => '画像の保存に失敗しました'], 500);
+        }
 
         $baseUrl = $this->getParameter('uploads_base_url');
         $url = str_replace('./uploads/', 'uploads/', $url); // Remove leading './' for URL
@@ -75,13 +92,17 @@ class FileUploadController extends BaseController
         ]);
     }
 
-    private function uploadFiles($file)
+    /**
+     * ファイルを保存し、保存先のパスを返す。保存に失敗した場合は null を返す。
+     */
+    private function uploadFiles($file): ?string
     {
         if(!$file) return '';
 
         $originalFileName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
         $nowDatetime = date("YmdHis");
-        $newFilename = $nowDatetime.'_'.$originalFileName.'.'.$file->guessExtension();
+        // 貼り付け画像は同名（image.png）になるため、乱数を付けて上書きを防ぐ
+        $newFilename = $nowDatetime.'_'.$originalFileName.'_'.bin2hex(random_bytes(4)).'.'.$file->guessExtension();
 
         $upload_dir = './uploads';
         try
@@ -93,7 +114,7 @@ class FileUploadController extends BaseController
         }
         catch(FileException $e)
         {
-            return 'アップロードに失敗しました';
+            return null;
         }
         return $upload_dir.'/'.$newFilename;
     }

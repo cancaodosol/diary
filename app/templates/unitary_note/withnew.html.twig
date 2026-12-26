@@ -127,23 +127,62 @@
     </div>
     <script>
 
-    function api_upload_file(file) {
-        console.log(file);
+    // 画像をアップロードしてURLを返す。失敗時は例外を投げる
+    async function api_upload_file(file) {
         const formData = new FormData();
         formData.append('image', file);
-    
-        fetch('{{ path('api_upload_files') }}', {
+
+        const response = await fetch('{{ path('api_upload_files') }}', {
             method: 'POST',
             body: formData
-        }).then(response => response.json())
-            .then(data => {
-                console.log(data);
-                if (data.url) {
-                    const textarea = document.getElementById('unitary_note_text');
-                    textarea.value += `\n<img src="${data.url}" style="width: 100%; max-width: 540px;"/>\n`;
-                }
-            });
-    };
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.url) {
+            throw new Error(data.error || '画像のアップロードに失敗しました');
+        }
+        return data.url;
+    }
+
+    // 「圧縮しない」が未チェックの場合のみ、画像を圧縮する
+    async function compressIfNeeded(file) {
+        if (document.getElementById('image-is-not-compress').checked) return file;
+
+        const options = {
+            maxSizeMB: 0.5,
+            useWebWorker: true
+        };
+        const compressedFile = await imageCompression(file, options);
+
+        const newFileName = `${file.name.replace(/\.[^/.]+$/, "")}_500kb.${file.name.split('.').pop()}`;
+        const blob = compressedFile.slice(0, compressedFile.size, compressedFile.type);
+        return new File([blob], newFileName, {type: compressedFile.type});
+    }
+
+    // アップロード処理中の件数
+    let uploadingCount = 0;
+
+    // 画像を順番にアップロードし、本文のカーソル位置に挿入する
+    async function uploadImages(files) {
+        const textarea = document.getElementById('unitary_note_text');
+        const saveBtn = document.getElementById('unitary_note_save');
+
+        // アップロード完了前に保存されるのを防ぐ
+        uploadingCount++;
+        saveBtn.disabled = true;
+        try {
+            for (const file of files) {
+                const url = await api_upload_file(await compressIfNeeded(file));
+                const tag = `\n<img src="${url}" style="width: 100%; max-width: 540px;"/>\n`;
+                textarea.setRangeText(tag, textarea.selectionStart, textarea.selectionEnd, 'end');
+            }
+        } catch (e) {
+            console.error(e);
+            alert(e.message || '画像のアップロードに失敗しました');
+        } finally {
+            uploadingCount--;
+            saveBtn.disabled = uploadingCount > 0;
+        }
+    }
 
     async function displayCompactNotes(date) {
         const service = new unitaryNoteService();
@@ -290,6 +329,10 @@
     let displayMode = "compact";
 
     async function onload() {
+        // 本文未操作のまま画像を選択した場合は、本文の末尾に挿入する
+        const textEle = document.getElementById('unitary_note_text');
+        textEle.setSelectionRange(textEle.value.length, textEle.value.length);
+
         settingShortCuts();
         initModeSelect();
         initKakeiboRows();
@@ -307,23 +350,19 @@
             }
         };
 
-        document.getElementById('image-input').onchange = async (e) => {
-            let file = e.target.files[0];
-            if (file) {
-                if(!document.getElementById('image-is-not-compress').checked){
-                    const options = {
-                        maxSizeMB: 0.5,
-                        useWebWorker: true
-                    };
-                    const compressedFile = await imageCompression(file, options);
-
-                    const newFileName = `${file.name.replace(/\.[^/.]+$/, "")}_500kb.${file.name.split('.').pop()}`;
-                    const blob = compressedFile.slice(0, compressedFile.size, compressedFile.type);
-                    file = new File([blob], newFileName, {type: compressedFile.type});
-                }
-                api_upload_file(file);
-            }
+        document.getElementById('image-input').onchange = (e) => {
+            const file = e.target.files[0];
+            if (file) uploadImages([file]);
         };
+
+        // クリップボードの画像を本文に貼り付け
+        document.getElementById('unitary_note_text').addEventListener('paste', (e) => {
+            const files = Array.from(e.clipboardData.files).filter(file => file.type.startsWith('image/'));
+            // Excel等は文字と画像の両方が入るため、文字があれば通常の貼り付けを優先
+            if (files.length === 0 || e.clipboardData.getData('text/plain')) return;
+            e.preventDefault();
+            uploadImages(files);
+        });
 
         // 画面初期表示
         const checkedLabels = Array.from(
