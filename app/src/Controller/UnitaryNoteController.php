@@ -207,10 +207,15 @@ class UnitaryNoteController extends BaseController
         
         if(count($notes) == 0)
         {
-            $notes = [];
+            // 日付と日記タイトルを表示するため、空の記事からユニットを作り、記事一覧だけ空にする
             $note = new UnitaryNote();
             $note->setDate(DateTime::createFromFormat('Y-m-d', $date));
-            $notes[] = $note;
+            $noteUnits = $this->createNoteUnits([$note], $doctrine);
+            $noteUnits[0]['notes'] = [];
+        }
+        else
+        {
+            $noteUnits = $this->createNoteUnits($notes, $doctrine);
         }
 
         $tags = $this->getTags($doctrine);
@@ -218,7 +223,7 @@ class UnitaryNoteController extends BaseController
         return $this->render('unitary_note/views_units.html.twig', [
             'form_name' => '',
             'tags' => $tags,
-            'note_units' => $this->createNoteUnits($notes, $doctrine),
+            'note_units' => $noteUnits,
         ]);
     }
 
