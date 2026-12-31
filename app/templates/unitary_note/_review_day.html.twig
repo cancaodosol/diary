@@ -1,0 +1,30 @@
+{# 行動ログ：時刻・所要時間・内容を列でそろえた１日分の記録 #}
+<article class="review-day" id="day-{{ day.date|date('Y-m-d') }}">
+    <header class="review-day-header">
+        <h3 class="youbi-{{ day.date|date('w') }}">
+            <a href="{{ path('new_unitary_with_compact', { date: day.date|date('Y-n-j') }) }}">{{ day.date|date('n/j') }} ({{ day.youbi }})</a>
+        </h3>
+        <span>
+            {% if day.wake_up %}起床 {{ day.wake_up }} ・ {% endif %}{{ day.entries is empty ? '記録なし' : day.entries|length ~ '件' }}
+        </span>
+        <a class="review-back" href="#{{ period_id }}">↑ 俯瞰へ戻る</a>
+    </header>
+    {% if day.diary_text %}
+        <div class="review-text js-review-text">{{ day.diary_text | raw }}</div>
+    {% endif %}
+    {% for entry in day.entries %}
+        <div class="review-entry" id="note-{{ entry.note.id }}">
+            <div class="review-time">{{ entry.time.timeLabel }}</div>
+            <div class="review-duration">{{ entry.time.durationLabel }}</div>
+            <div class="review-content">
+                <a class="review-title {{ entry.note.textHtml is empty ? '' : 'has-text' }}" href="{{ path('edit_unitary_with_compact', { id: entry.note.id }) }}">{{ entry.time.text ?: '（無題）' }}</a>
+                {% for tag in entry.note.tags %}
+                    <a class="review-tag" href="{{ path('app_unitary', { tagName: tag.name }) }}"{% if tag.displayColor %} style="--tag-color: {{ tag.displayColor }};"{% endif %}>{{ tag.name }}</a>
+                {% endfor %}
+                {% if entry.note.textHtml is not empty %}
+                    <div class="review-text js-review-text">{{ entry.note.textHtml | raw }}</div>
+                {% endif %}
+            </div>
+        </div>
+    {% endfor %}
+</article>

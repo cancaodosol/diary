@@ -1,0 +1,20 @@
+{% extends 'base_view.html.twig' %}
+
+{% block title %}読み返し{% endblock %}
+
+{% block plugins %}
+    {{ parent() }}
+    <link href="{{ asset("assets/review.css") }}" rel="stylesheet" />
+    <script src="{{ asset("assets/review.js") }}" defer></script>
+{% endblock %}
+
+{% block contents %}
+    <div id="review-container" data-prev-url="{{ prev_url }}" data-next-url="{{ next_url }}">
+        {{ include('unitary_note/_review_periods.html.twig') }}
+    </div>
+    <div class="review-load-bar d-flex justify-content-center gap-3">
+        <button type="button" class="btn btn-outline-primary btn-sm js-load-prev">前の30日間を読み込む</button>
+        <button type="button" class="btn btn-outline-primary btn-sm js-load-next">次の30日間を読み込む</button>
+        <button type="button" class="btn btn-outline-primary btn-sm js-load-more d-none">もっと見る</button>
+    </div>
+{% endblock %}

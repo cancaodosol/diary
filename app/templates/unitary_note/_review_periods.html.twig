@@ -1,0 +1,18 @@
+{% for item in periods %}
+    {% set period = item.period %}
+    {% set period_id = 'period-' ~ period.startDate|date('Y-m-d') %}
+    <section class="review-period" id="{{ period_id }}">
+        <h2 class="review-period-title">
+            {{ period.label }}
+            <small>{{ period.startDate|date('n/j') }}〜{{ period.endDate|date('n/j') }}</small>
+        </h2>
+        {% if item.is_empty %}
+            <p class="review-empty">この期間の記事はありません</p>
+        {% else %}
+            {{ include('unitary_note/_review_overview.html.twig') }}
+            {% for day in item.days %}
+                {{ include('unitary_note/_review_day.html.twig') }}
+            {% endfor %}
+        {% endif %}
+    </section>
+{% endfor %}

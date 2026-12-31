@@ -1,0 +1,40 @@
+{# 俯瞰図：横に日付、縦に時刻を取り、記録をタグの色で示す #}
+{% set hour_height = 30 %}{# review.css の --hour-height と揃える #}
+{% set line_height = 14 %}
+{% set axis_start = item.axis_start_hour * 60 %}
+{% set axis_length = (item.axis_end_hour - item.axis_start_hour) * 60 %}
+<div class="review-overview">
+    <div class="review-overview-grid" style="--hours: {{ item.axis_end_hour - item.axis_start_hour }}; --days: {{ item.days|length }};">
+        <div class="review-overview-corner"></div>
+        {% for day in item.days %}
+            <a class="review-overview-date youbi-{{ day.date|date('w') }}" href="#day-{{ day.date|date('Y-m-d') }}">
+                {{ day.date|date('n/j') }} <small>{{ day.youbi }}</small>
+            </a>
+        {% endfor %}
+        <div class="review-overview-hours">
+            {% for hour in item.axis_start_hour..(item.axis_end_hour - 1) %}
+                <div>{{ hour }}時</div>
+            {% endfor %}
+        </div>
+        {% for day in item.days %}
+            <div class="review-overview-day">
+                {% for entry in day.entries|filter(entry => entry.time.start is not null and entry.time.start < axis_start + axis_length) %}
+                    {% set end = min(entry.time.end ?? entry.time.start, axis_start + axis_length) %}
+                    {% set lines = ((end - entry.time.start) / 60 * hour_height / line_height)|round(0, 'floor') %}
+                    {% set is_point = end == entry.time.start %}
+                    <a class="review-block {{ is_point ? 'is-point' }} {{ is_point and '起床' in entry.time.text ? 'is-wake-up' }}"
+                        href="#note-{{ entry.note.id }}"
+                        title="{{ entry.note.title }}"
+                        style="top: {{ ((entry.time.start - axis_start) / axis_length * 100)|round(3) }}%; height: {{ ((end - entry.time.start) / axis_length * 100)|round(3) }}%;{% if entry.main_tag and entry.main_tag.displayColor %} --tag-color: {{ entry.main_tag.displayColor }};{% endif %}"
+                    >{% if lines >= 1 %}<span class="review-block-text" style="--lines: {{ lines }};">{{ entry.time.text }}</span>{% endif %}</a>
+                {% endfor %}
+            </div>
+        {% endfor %}
+    </div>
+</div>
+<div class="review-legend">
+    <span class="is-wake-up">起床</span>
+    {% for tag in item.legend %}
+        <span{% if tag.displayColor %} style="--tag-color: {{ tag.displayColor }};"{% endif %}>{{ tag.name }}</span>
+    {% endfor %}
+</div>
