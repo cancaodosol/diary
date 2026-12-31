@@ -85,7 +85,8 @@
         });
     };
 
-    // 各期間の中の日付の並び。サーバーからは古い順（asc）で届く。選んだ順番はブラウザに保存する
+    // 行動ログの日付の並び。サーバーからは古い順（asc）で届く。選んだ順番はブラウザに保存する。
+    // 俯瞰図は並び順によらず、常に右側を新しい日付にする
     const ORDER_KEY = "reviewDateOrder";
     const orderButtons = document.querySelectorAll(".js-order");
     let order = localStorage.getItem(ORDER_KEY) === "desc" ? "desc" : "asc";
@@ -100,8 +101,7 @@
     const applyOrder = () => {
         container.querySelectorAll(".review-period").forEach((period) => {
             if((period.dataset.order ?? "asc") === order) return;
-            [".review-overview-date", ".review-overview-day", ".review-day"]
-                .forEach((selector) => reverseNodes(period.querySelectorAll(selector)));
+            reverseNodes(period.querySelectorAll(".review-day"));
             period.dataset.order = order;
         });
         orderButtons.forEach((button) => {
