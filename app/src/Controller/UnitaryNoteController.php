@@ -224,6 +224,7 @@ class UnitaryNoteController extends BaseController
             'form_name' => '',
             'tags' => $tags,
             'note_units' => $noteUnits,
+            'review_date' => $noteUnits[0]['date'],
         ]);
     }
 

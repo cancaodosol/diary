@@ -2,6 +2,11 @@
 
 {% block contents %}
     <h2>{{ form_name }}</h2>
+    {% if review_date is defined %}
+        <div class="text-end">
+            <a class="btn btn-outline-secondary btn-sm" href="{{ path('app_unitary_review', { date: review_date }) }}">この日から読み返す</a>
+        </div>
+    {% endif %}
     {# 一覧は新しい順なので、先頭が最も新しい日、末尾が最も古い日 #}
     {% set newest_date = (note_units|first).date ?? 'now'|date('Y-m-d') %}
     {% set oldest_date = (note_units|last).date ?? 'now'|date('Y-m-d') %}

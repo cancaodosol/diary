@@ -4,12 +4,25 @@
     font-size: 16px;
     line-height: 1.7;
 }
+.review-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 20px;
+    margin-bottom: 16px;
+}
+.review-start,
 .review-order {
     display: flex;
-    justify-content: flex-end;
     align-items: center;
     gap: 8px;
-    margin-bottom: 8px;
+    white-space: nowrap;
+}
+.review-start input {
+    width: 150px;
+}
+.review-order {
+    margin-left: auto;
 }
 .review-period {
     margin-bottom: 72px;
@@ -73,6 +86,22 @@
     height: calc(var(--hours) * var(--hour-height));
     border-left: 1px solid #ddd;
     background: repeating-linear-gradient(to bottom, #e9e9e9 0 1px, transparent 1px var(--hour-height));
+}
+/* 指定日 */
+.review-overview-date.is-selected {
+    background: #ffe08a;
+}
+.review-overview-day.is-selected {
+    background-color: #fff8e1;
+}
+.review-day.is-selected .review-day-header {
+    border-bottom: 2px solid #e0a800;
+}
+.review-selected-mark {
+    padding: 0 8px;
+    background: #ffe08a;
+    color: #333;
+    font-size: 12px;
 }
 .review-block {
     position: absolute;

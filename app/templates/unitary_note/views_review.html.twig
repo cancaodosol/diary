@@ -9,11 +9,23 @@
 {% endblock %}
 
 {% block contents %}
-    <div class="review-order">
-        日付の並び
-        <div class="btn-group btn-group-sm" role="group" aria-label="日付の並び">
-            <button type="button" class="btn btn-outline-secondary js-order" data-order="asc">古い順</button>
-            <button type="button" class="btn btn-outline-secondary js-order" data-order="desc">新しい順</button>
+    <div class="review-toolbar">
+        <form class="review-start" method="get" action="{{ path('app_unitary_review') }}">
+            <label for="review-date">読み始める日</label>
+            <input id="review-date" name="date" type="date" value="{{ start_date }}" class="form-control form-control-sm" required />
+            <button type="submit" class="btn btn-primary btn-sm">表示</button>
+        </form>
+        <div class="review-shortcuts">
+            {% for label, date in shortcuts %}
+                <a class="btn btn-outline-secondary btn-sm {{ date == selected_date ? 'active' }}" href="{{ path('app_unitary_review', { date: date }) }}">{{ label }}</a>
+            {% endfor %}
+        </div>
+        <div class="review-order">
+            日付の並び
+            <div class="btn-group btn-group-sm" role="group" aria-label="日付の並び">
+                <button type="button" class="btn btn-outline-secondary js-order" data-order="asc">古い順</button>
+                <button type="button" class="btn btn-outline-secondary js-order" data-order="desc">新しい順</button>
+            </div>
         </div>
     </div>
     <div id="review-container" data-prev-url="{{ prev_url }}" data-next-url="{{ next_url }}">

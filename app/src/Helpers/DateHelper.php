@@ -35,6 +35,14 @@ class DateHelper
         return $result;
     }
 
+    /** 指定した月数だけ前の日付を返す。同じ日がない月では、その月の末日にする（8/31の半年前は2/28） */
+    public function getMonthsAgo(\DateTimeInterface $date, int $months): \DateTimeImmutable
+    {
+        $firstDay = new \DateTimeImmutable($date->format('Y-m-01') . " -{$months} months");
+        $day = min((int)$date->format('j'), (int)$firstDay->format('t'));
+        return $firstDay->setDate((int)$firstDay->format('Y'), (int)$firstDay->format('n'), $day);
+    }
+
     public function getDatesInTheWeek(\DateTimeInterface $date) : array
     {
         return $this->getDatesInTheWeek($date, 1);

@@ -7,7 +7,7 @@
     <div class="review-overview-grid" style="--hours: {{ item.axis_end_hour - item.axis_start_hour }}; --days: {{ item.days|length }};">
         <div class="review-overview-corner"></div>
         {% for day in item.days %}
-            <a class="review-overview-date youbi-{{ day.date|date('w') }}" href="#day-{{ day.date|date('Y-m-d') }}">
+            <a class="review-overview-date youbi-{{ day.date|date('w') }} {{ day.date|date('Y-m-d') == selected_date|default('') ? 'is-selected' }}" href="#day-{{ day.date|date('Y-m-d') }}">
                 {{ day.date|date('n/j') }} <small>{{ day.youbi }}</small>
             </a>
         {% endfor %}
@@ -17,7 +17,7 @@
             {% endfor %}
         </div>
         {% for day in item.days %}
-            <div class="review-overview-day">
+            <div class="review-overview-day {{ day.date|date('Y-m-d') == selected_date|default('') ? 'is-selected' }}">
                 {% for entry in day.entries|filter(entry => entry.time.start is not null and entry.time.start < axis_start + axis_length) %}
                     {% set end = min(entry.time.end ?? entry.time.start, axis_start + axis_length) %}
                     {% set lines = ((end - entry.time.start) / 60 * hour_height / line_height)|round(0, 'floor') %}

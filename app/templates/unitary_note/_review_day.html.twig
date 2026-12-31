@@ -1,9 +1,11 @@
 {# 行動ログ：時刻・所要時間・内容を列でそろえた１日分の記録 #}
-<article class="review-day" id="day-{{ day.date|date('Y-m-d') }}">
+{% set is_selected = day.date|date('Y-m-d') == selected_date|default('') %}
+<article class="review-day {{ is_selected ? 'is-selected' }}" id="day-{{ day.date|date('Y-m-d') }}">
     <header class="review-day-header">
         <h3 class="youbi-{{ day.date|date('w') }}">
             <a href="{{ path('new_unitary_with_compact', { date: day.date|date('Y-n-j') }) }}">{{ day.date|date('n/j') }} ({{ day.youbi }})</a>
         </h3>
+        {% if is_selected %}<span class="review-selected-mark">指定日</span>{% endif %}
         <span>
             {% if day.wake_up %}起床 {{ day.wake_up }} ・ {% endif %}{{ day.entries is empty ? '記録なし' : day.entries|length ~ '件' }}
         </span>

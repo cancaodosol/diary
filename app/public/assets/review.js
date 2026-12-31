@@ -151,4 +151,11 @@
 
     setup(container);
     applyOrder();
+
+    // 俯瞰図が横スクロールになる画面幅では、指定日の列が見える位置まで動かす
+    const selectedDate = container.querySelector(".review-overview-date.is-selected");
+    if(selectedDate) {
+        const overview = selectedDate.closest(".review-overview");
+        overview.scrollLeft = selectedDate.offsetLeft - (overview.clientWidth - selectedDate.offsetWidth) / 2;
+    }
 })();

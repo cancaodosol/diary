@@ -4,12 +4,14 @@ namespace App\Controller;
 
 use App\Entity\Diary;
 use App\Entity\UnitaryNote;
+use App\Helpers\DateHelper;
 use App\ValueObject\JapaneseDate;
 use App\ValueObject\NoteTime;
 use App\ValueObject\ReviewPeriod;
 use DateTime;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 
@@ -30,14 +32,27 @@ class ReviewController extends BaseController
      * @Route("/unitary/review/{date}", name="app_unitary_review", methods={"GET"},
      *     requirements={"date"="\d{4}-\d{1,2}-\d{1,2}"})
      */
-    public function index(ManagerRegistry $doctrine, string $date = ''): Response
+    public function index(Request $request, ManagerRegistry $doctrine, string $date = ''): Response
     {
-        $period = ReviewPeriod::containing($this->parseDate($date));
+        // 日付欄からは ?date= で届くため、日付入りのURLに揃える
+        $inputDate = $request->query->get('date', '');
+        if($inputDate != '')
+        {
+            return $this->redirectToRoute('app_unitary_review', [
+                'date' => $this->parseDate($inputDate)->format('Y-m-d'),
+            ]);
+        }
+
+        $selectedDate = $this->parseDate($date);
+        $period = ReviewPeriod::containing($selectedDate);
 
         return $this->render('unitary_note/views_review.html.twig', [
             'form_name' => '',
             'tags' => $this->getTags($doctrine),
             'periods' => [$this->createPeriodView($period, $doctrine)],
+            'start_date' => $selectedDate->format('Y-m-d'),
+            'selected_date' => $date == '' ? '' : $selectedDate->format('Y-m-d'),
+            'shortcuts' => $this->createShortcuts(),
             'prev_url' => $this->createLoadUrl('prev', $period->previous()),
             'next_url' => $this->createLoadUrl('next', $period->next()),
         ]);
@@ -68,12 +83,24 @@ class ReviewController extends BaseController
     {
         if($date == '') return new DateTime('today');
 
-        [$year, $month, $day] = array_map('intval', explode('-', $date));
-        if(!checkdate($month, $day, $year))
+        if(!preg_match('/^(\d{4})-(\d{1,2})-(\d{1,2})$/', $date, $m) || !checkdate((int)$m[2], (int)$m[3], (int)$m[1]))
         {
             throw $this->createNotFoundException('日付が正しくありません。');
         }
-        return (new DateTime('today'))->setDate($year, $month, $day);
+        return (new DateTime('today'))->setDate((int)$m[1], (int)$m[2], (int)$m[3]);
+    }
+
+    /** @return array<string, string> 表示名 => 日付 */
+    private function createShortcuts(): array
+    {
+        $today = new DateTime('today');
+        $dateHelper = new DateHelper();
+        return [
+            '10日前' => (clone $today)->modify('-10 days')->format('Y-m-d'),
+            '1ヶ月前' => $dateHelper->getMonthsAgo($today, 1)->format('Y-m-d'),
+            '半年前' => $dateHelper->getMonthsAgo($today, 6)->format('Y-m-d'),
+            '1年前' => $dateHelper->getMonthsAgo($today, 12)->format('Y-m-d'),
+        ];
     }
 
     private function createLoadUrl(string $direction, ReviewPeriod $period): string
