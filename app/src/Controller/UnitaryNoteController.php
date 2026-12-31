@@ -345,6 +345,46 @@ class UnitaryNoteController extends BaseController
     }
 
     /**
+     * 指定日の前（prev）または次（next）の１ヶ月分の記事を、一覧に追加するHTMLで返す。指定日自身は含まない。
+     * prev は新しい順、next は古い順に並べる。
+     *
+     * @Route("/api/unitary_month/{direction}/{date}", name="api_get_unitary_month", methods={"GET"},
+     *     requirements={"direction"="prev|next", "date"="\d{4}-\d{1,2}-\d{1,2}"})
+     */
+    public function apiGetUnitaryMonth(ManagerRegistry $doctrine, string $direction, string $date): JsonResponse
+    {
+        $isNext = $direction == 'next';
+        $baseDate = DateTime::createFromFormat('!Y-m-d', $date);
+
+        $nearDate = (clone $baseDate)->modify($isNext ? '+1 day' : '-1 day');
+        $farDate = (clone $baseDate)->modify($isNext ? '+1 month' : '-1 month');
+        if($farDate->format('d') != $baseDate->format('d'))
+        {
+            // 1/31の１ヶ月後が3/3になるような月あふれは、本来の月の末日に揃える
+            $farDate->modify('last day of previous month');
+        }
+
+        $startdate = $isNext ? $nearDate : $farDate;
+        $enddate = $isNext ? $farDate : $nearDate;
+
+        $notes = $doctrine->getRepository(UnitaryNote::class)->findInTerm($startdate, $enddate);
+        $units = $this->createNoteUnits($notes, $doctrine);
+        if($isNext) $units = array_reverse($units);
+
+        return new JsonResponse([
+            'html' => $this->renderView('unitary_note/_note_units_month.html.twig', [
+                'note_units' => $units,
+                'startdate' => $startdate,
+                'enddate' => $enddate,
+            ]),
+            'nextUrl' => $this->generateUrl('api_get_unitary_month', [
+                'direction' => $direction,
+                'date' => $farDate->format('Y-m-d'),
+            ]),
+        ]);
+    }
+
+    /**
      * @Route("/api/unitary_tag/{tagName}", name="api_get_unitary_by_tag")
      */
     public function apiGetUnitaryByTag(Request $request, ManagerRegistry $doctrine, string $tagName): JsonResponse

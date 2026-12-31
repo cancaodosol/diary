@@ -1,0 +1,8 @@
+{% if note_units is empty %}
+    <div class="unitary-empty text-muted">
+        {{ startdate|date('Y/n/j') }}〜{{ enddate|date('Y/n/j') }}の記事はありません
+    </div>
+    <hr>
+{% else %}
+    {{ include('unitary_note/_note_units.html.twig') }}
+{% endif %}
