@@ -9,6 +9,13 @@
 {% endblock %}
 
 {% block contents %}
+    <div class="review-order">
+        日付の並び
+        <div class="btn-group btn-group-sm" role="group" aria-label="日付の並び">
+            <button type="button" class="btn btn-outline-secondary js-order" data-order="asc">古い順</button>
+            <button type="button" class="btn btn-outline-secondary js-order" data-order="desc">新しい順</button>
+        </div>
+    </div>
     <div id="review-container" data-prev-url="{{ prev_url }}" data-next-url="{{ next_url }}">
         {{ include('unitary_note/_review_periods.html.twig') }}
     </div>

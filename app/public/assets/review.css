@@ -4,6 +4,13 @@
     font-size: 16px;
     line-height: 1.7;
 }
+.review-order {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
 .review-period {
     margin-bottom: 72px;
     scroll-margin-top: 12px;
@@ -196,7 +203,6 @@
     text-decoration: none;
 }
 .review-text {
-    max-width: 50em;
     margin: 4px 0 10px;
     padding: 3px 10px;
     border-bottom: 1px solid #e3e3e3;
@@ -259,7 +265,7 @@
 }
 .review-more {
     display: block;
-    margin: -6px 0 10px;
+    margin: -6px 0 10px auto;
     padding: 0;
     border: 0;
     background: none;

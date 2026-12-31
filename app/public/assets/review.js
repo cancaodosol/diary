@@ -85,6 +85,38 @@
         });
     };
 
+    // 各期間の中の日付の並び。サーバーからは古い順（asc）で届く。選んだ順番はブラウザに保存する
+    const ORDER_KEY = "reviewDateOrder";
+    const orderButtons = document.querySelectorAll(".js-order");
+    let order = localStorage.getItem(ORDER_KEY) === "desc" ? "desc" : "asc";
+
+    const reverseNodes = (nodes) => {
+        if(nodes.length === 0) return;
+        const parent = nodes[0].parentNode;
+        const end = nodes[nodes.length - 1].nextSibling;
+        Array.from(nodes).reverse().forEach((node) => parent.insertBefore(node, end));
+    };
+
+    const applyOrder = () => {
+        container.querySelectorAll(".review-period").forEach((period) => {
+            if((period.dataset.order ?? "asc") === order) return;
+            [".review-overview-date", ".review-overview-day", ".review-day"]
+                .forEach((selector) => reverseNodes(period.querySelectorAll(selector)));
+            period.dataset.order = order;
+        });
+        orderButtons.forEach((button) => {
+            const selected = button.dataset.order === order;
+            button.classList.toggle("active", selected);
+            button.setAttribute("aria-pressed", selected);
+        });
+    };
+
+    orderButtons.forEach((button) => button.addEventListener("click", () => {
+        order = button.dataset.order;
+        localStorage.setItem(ORDER_KEY, order);
+        applyOrder();
+    }));
+
     // 次に読み込むURL。最初に押したボタンの方向で決まり、以降は同じ方向に進む
     let nextLoadUrl = null;
 
@@ -99,6 +131,7 @@
             container.appendChild(box);
             box.appendChild(document.createRange().createContextualFragment(data.html));
             setup(box);
+            applyOrder();
 
             nextLoadUrl = data.nextUrl;
             btnPrev.classList.add("d-none");
@@ -117,4 +150,5 @@
     btnMore.addEventListener("click", () => load(nextLoadUrl));
 
     setup(container);
+    applyOrder();
 })();
